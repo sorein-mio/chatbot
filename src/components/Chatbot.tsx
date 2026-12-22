@@ -28,6 +28,14 @@ const Chatbot: React.FC = () => {
     const [inputText, setInputText] = useState('');
     // API通信中の状態管理
     const [isLoading, setIsLoading] = useState(false);
+    // サーバー側セッションの認証状態
+    const [isAuthenticated, setIsAuthenticated] = useState<boolean | null>(null);
+    // ログイン用パスワード
+    const [password, setPassword] = useState('');
+    // ログイン処理中
+    const [isLoggingIn, setIsLoggingIn] = useState(false);
+    // ログインエラー
+    const [loginError, setLoginError] = useState('');
     // チャットリストのDOM参照（自動スクロール用）
     const chatListRef = useRef<HTMLUListElement>(null);
     // チャットボット本体のDOM参照（自動スクロール用）
@@ -66,6 +74,10 @@ const Chatbot: React.FC = () => {
                 return response.data.choices[0].message.content.trim();
             } catch (apiError: any) {
                 console.error('API Error:', apiError);
+                if (apiError.response?.status === 401) {
+                    setIsAuthenticated(false);
+                    return '認証の有効期限が切れました。再度ログインしてください。';
+                }
                 if (apiError.response?.status === 404) {
                     return 'APIエンドポイントが見つかりません。システム管理者に連絡してください。';
                 }
@@ -88,11 +100,37 @@ const Chatbot: React.FC = () => {
     };
 
     /**
+     * アクセスパスワードでサーバー側セッションを開始する
+     */
+    const handleLogin = async () => {
+        if (password.trim() === '' || isLoggingIn) return;
+
+        setIsLoggingIn(true);
+        setLoginError('');
+        try {
+            await axios.post('/api/login', { password }, {
+                headers: {
+                    'Content-Type': 'application/json',
+                },
+                timeout: 10000,
+            });
+            setPassword('');
+            setIsAuthenticated(true);
+        } catch (error: any) {
+            const message = error.response?.data?.error || 'ログインに失敗しました。';
+            setLoginError(message);
+            setIsAuthenticated(false);
+        } finally {
+            setIsLoggingIn(false);
+        }
+    };
+
+    /**
      * ユーザー入力を処理し、AIの応答を取得する
      * 会話履歴を考慮して適切なプロンプトを生成
      */
     const handleSubmit = async () => {
-        if (inputText.trim() === '') return;
+        if (!isAuthenticated || inputText.trim() === '') return;
 
         setIsLoading(true);
         const userInput = inputText;
@@ -108,6 +146,29 @@ const Chatbot: React.FC = () => {
         setConversation(prev => [...prev, { user: userInput, bot: response }]);
         setIsLoading(false);
     };
+
+    /**
+     * 起動時に既存セッションの有無を確認する
+     */
+    useEffect(() => {
+        let cancelled = false;
+
+        axios.get('/api/session', { timeout: 10000 })
+            .then((response) => {
+                if (!cancelled) {
+                    setIsAuthenticated(Boolean(response.data?.authenticated));
+                }
+            })
+            .catch(() => {
+                if (!cancelled) {
+                    setIsAuthenticated(false);
+                }
+            });
+
+        return () => {
+            cancelled = true;
+        };
+    }, []);
 
     /**
      * 新しいメッセージが追加されたときに自動スクロールを行う
@@ -186,6 +247,29 @@ const Chatbot: React.FC = () => {
                 id="chatbot-body" 
                 className={`chatbot-body ${chatbotZoomState === 'large' ? 'chatbot-body-zoom' : ''}`}
             >
+                {isAuthenticated === false && (
+                    <form
+                        className="chatbot-login"
+                        onSubmit={(event) => {
+                            event.preventDefault();
+                            handleLogin();
+                        }}
+                    >
+                        <p>チャットを利用するにはアクセスパスワードが必要です。</p>
+                        <input
+                            type="password"
+                            id="chatbot-password"
+                            value={password}
+                            onChange={(e) => setPassword(e.target.value)}
+                            placeholder="アクセスパスワード"
+                            autoComplete="current-password"
+                        />
+                        <button type="submit" disabled={isLoggingIn || password.trim() === ''}>
+                            {isLoggingIn ? '確認中...' : 'ログイン'}
+                        </button>
+                        {loginError && <p className="chatbot-login-error">{loginError}</p>}
+                    </form>
+                )}
                 <ul id="chatbot-ul" ref={chatListRef}>
                     {conversation.map((entry, index) => (
                         <React.Fragment key={index}>
@@ -218,11 +302,12 @@ const Chatbot: React.FC = () => {
                     onChange={(e) => setInputText(e.target.value)}
                     onKeyPress={(e) => e.key === 'Enter' && handleSubmit()}
                     placeholder="メッセージを入力..."
+                    disabled={!isAuthenticated}
                 />
                 <button 
                     id="chatbot-submit"
                     onClick={handleSubmit}
-                    disabled={isLoading}
+                    disabled={isLoading || !isAuthenticated}
                 >
                     送信
                 </button>

@@ -36,6 +36,7 @@ npm install
 3. 環境変数の設定:
 - `.env.example`をコピーして`.env`を作成
 - OpenAI APIキーを設定（`API_KEY`はサーバープロセスだけが読み込みます）
+- チャット利用のための共有パスワード `CHAT_ACCESS_PASSWORD` を設定します。未設定の場合、サーバーは起動しません
 ```bash
 cp .env.example .env
 ```
@@ -48,7 +49,7 @@ cp .env.example .env
 npm start
 ```
 
-アプリケーションは http://localhost:8084 で起動します。チャットリクエストは同一オリジンの `/api/chat` へ送られ、開発用APIサーバー（既定ポート 3001）が OpenAI へ中継します。
+アプリケーションは http://localhost:8084 で起動します。画面で `CHAT_ACCESS_PASSWORD` を入力してログインしたあと、チャットリクエストは同一オリジンの `/api/chat` へ送られ、開発用APIサーバー（既定ポート 3001）が OpenAI へ中継します。
 
 ## ビルド方法
 
@@ -59,7 +60,7 @@ npm run build
 npm run serve
 ```
 
-ビルドされたファイルは`dist`ディレクトリに出力されます。`dist` を静的配信するだけではチャットは動作しません。`API_KEY` を保持する `server.js` が `/api/chat` と画面を配信します。
+ビルドされたファイルは`dist`ディレクトリに出力されます。`dist` を静的配信するだけではチャットは動作しません。`API_KEY` を保持する `server.js` が `/api/chat` と画面を配信します。`/api/chat` を呼び出すには、先に `/api/login` で `CHAT_ACCESS_PASSWORD` を送り、発行されたセッションCookieが必要です。
 
 ## プロジェクト構造
 
@@ -131,8 +132,10 @@ ISC
 
 - APIキーは`.env`ファイルで管理し、GitHubにはコミットしないでください
 - `API_KEY` は `server.js` だけが読み込み、ブラウザのバンドルやリクエストヘッダーには含めません
-- ブラウザは `/api/chat` にメッセージを送り、サーバーが OpenAI へ認証付きで中継します
-- 本番環境では適切な環境変数管理を行ってください
+- `/api/chat` は `CHAT_ACCESS_PASSWORD` でログインしたセッションだけが呼び出せます。未認証のリクエストでは OpenAI へ中継しません
+- ブラウザはログイン後に `/api/chat` へメッセージを送り、サーバーが OpenAI へ認証付きで中継します
+- 本番環境では適切な環境変数管理を行い、HTTPS で配信してください
+- このエンドポイントが認証なしで公開されていた場合は、`API_KEY` をローテーションしてください
 
 ## 参考文献
 

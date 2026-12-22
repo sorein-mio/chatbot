@@ -58,7 +58,8 @@
 
 ### 3.2 セキュリティ要件
 - OpenAI APIキーの安全な管理（サーバー側のみで保持し、ブラウザへ埋め込まない）
-- APIリクエストの適切な認証（ブラウザは自前の `/api/chat` を呼び、サーバーが OpenAI へ認証する）
+- `/api/chat` の呼び出しには `CHAT_ACCESS_PASSWORD` によるログインセッションを必須とする
+- APIリクエストの適切な認証（ブラウザはログイン後に自前の `/api/chat` を呼び、サーバーが OpenAI へ認証する）
 
 ### 3.3 ユーザビリティ要件
 - Enter キーでのメッセージ送信
@@ -87,10 +88,12 @@
    - チャットボット本体
 
 ### 4.3 API仕様
-- ブラウザの呼び出し先: `/api/chat`
+- ブラウザのログイン先: `/api/login`
+- ブラウザの呼び出し先: `/api/chat`（セッションCookie必須）
 - サーバーから OpenAI への中継先: https://api.openai.com/v1/chat/completions
 - ブラウザから送るリクエストヘッダー:
   - Content-Type: application/json
+  - Cookie: chatbot_session（ログイン成功時にサーバーが発行）
 - サーバーが OpenAI へ付けるリクエストヘッダー:
   - Content-Type: application/json
   - Authorization: Bearer {API_KEY}
