@@ -35,7 +35,7 @@ npm install
 
 3. 環境変数の設定:
 - `.env.example`をコピーして`.env`を作成
-- OpenAI APIキーを設定
+- OpenAI APIキーを設定（`API_KEY`はサーバープロセスだけが読み込みます）
 ```bash
 cp .env.example .env
 ```
@@ -48,7 +48,7 @@ cp .env.example .env
 npm start
 ```
 
-アプリケーションは http://localhost:8080 で起動します。
+アプリケーションは http://localhost:8084 で起動します。チャットリクエストは同一オリジンの `/api/chat` へ送られ、開発用APIサーバー（既定ポート 3001）が OpenAI へ中継します。
 
 ## ビルド方法
 
@@ -56,9 +56,10 @@ npm start
 
 ```bash
 npm run build
+npm run serve
 ```
 
-ビルドされたファイルは`dist`ディレクトリに出力されます。
+ビルドされたファイルは`dist`ディレクトリに出力されます。`dist` を静的配信するだけではチャットは動作しません。`API_KEY` を保持する `server.js` が `/api/chat` と画面を配信します。
 
 ## プロジェクト構造
 
@@ -75,6 +76,8 @@ npm run build
 │   │   └── models.ts   # モデル設定
 │   └── styles/       # コンポーネント固有のスタイル
 │       └── Chatbot.css  # チャットボットのスタイル
+├── scripts/
+│   └── dev.js       # 開発用にAPIサーバーとWebpackを同時起動
 ├── .env.example      # 環境変数テンプレート
 ├── .env             # 環境変数（非公開）
 ├── .gitignore       # Git除外設定
@@ -82,6 +85,7 @@ npm run build
 ├── package-lock.json # 依存関係のロックファイル
 ├── README.md        # プロジェクト説明
 ├── requirements.md  # 要件定義
+├── server.js        # APIキーを保持するチャットプロキシ兼本番サーバー
 ├── tsconfig.json    # TypeScript設定
 └── webpack.config.js # Webpack設定
 ```
@@ -126,6 +130,8 @@ ISC
 ## セキュリティ
 
 - APIキーは`.env`ファイルで管理し、GitHubにはコミットしないでください
+- `API_KEY` は `server.js` だけが読み込み、ブラウザのバンドルやリクエストヘッダーには含めません
+- ブラウザは `/api/chat` にメッセージを送り、サーバーが OpenAI へ認証付きで中継します
 - 本番環境では適切な環境変数管理を行ってください
 
 ## 参考文献

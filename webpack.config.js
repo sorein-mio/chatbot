@@ -2,6 +2,8 @@ const path = require('path');
 const HtmlWebpackPlugin = require('html-webpack-plugin');
 const DotenvWebpackPlugin = require('dotenv-webpack');
 
+require('dotenv').config();
+
 module.exports = {
     entry: './src/index.tsx',
     output: {
@@ -37,7 +39,7 @@ module.exports = {
             meta: {
                 'Content-Security-Policy': {
                     'http-equiv': 'Content-Security-Policy',
-                    content: "default-src 'self' 'unsafe-eval' https:; font-src 'self' data: https: http:; style-src 'self' 'unsafe-inline' https: http:; script-src 'self' 'unsafe-eval' 'unsafe-inline' https:; connect-src 'self' ws: https:; img-src 'self' data: https:;"
+                    content: "default-src 'self' 'unsafe-eval' https:; font-src 'self' data: https: http:; style-src 'self' 'unsafe-inline' https: http:; script-src 'self' 'unsafe-eval' 'unsafe-inline' https:; connect-src 'self' ws:; img-src 'self' data: https:;"
                 }
             }
         }),
@@ -56,6 +58,9 @@ module.exports = {
         port: 8084,
         host: 'localhost',
         historyApiFallback: true,
+        proxy: {
+            '/api': `http://localhost:${process.env.API_PORT || 3001}`,
+        },
         devMiddleware: {
             writeToDisk: true,
         },
