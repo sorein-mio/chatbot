@@ -209,6 +209,54 @@
     float: right;
 }
 
+.chatbot-login {
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+    padding: 20px 16px;
+    color: #335C80;
+}
+
+.chatbot-login p {
+    font-size: 14px;
+    line-height: 1.4;
+}
+
+#chatbot-password {
+    height: 40px;
+    padding: 0 10px;
+    font-size: 16px;
+    color: #333;
+    border: 2px solid #CCC;
+    border-radius: 5px;
+    background-color: #F9F9F9;
+}
+
+#chatbot-password:focus {
+    border-color: #2196F3;
+    box-shadow: 0 0 5px rgba(33, 150, 243, 0.5);
+    outline: none;
+}
+
+.chatbot-login button {
+    cursor: pointer;
+    height: 35px;
+    font-size: 16px;
+    background: #335C80;
+    color: white;
+    border: none;
+    border-radius: 7px;
+}
+
+.chatbot-login button:disabled {
+    background: #cccccc;
+    cursor: not-allowed;
+}
+
+.chatbot-login-error {
+    color: #B00020;
+}
+
 .loading-indicator {
     position: absolute;
     left: 50%;
