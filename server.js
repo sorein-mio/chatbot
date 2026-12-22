@@ -381,7 +381,12 @@ async function handleChat(req, res) {
 }
 
 function resolveStaticPath(urlPath) {
-    const decodedPath = decodeURIComponent((urlPath || '/').split('?')[0]);
+    let decodedPath;
+    try {
+        decodedPath = decodeURIComponent((urlPath || '/').split('?')[0]);
+    } catch (error) {
+        return null;
+    }
     const relativePath = decodedPath === '/' ? '/index.html' : decodedPath;
     const resolvedPath = path.normalize(path.join(DIST_DIR, relativePath));
 
