@@ -57,8 +57,8 @@
 - スムーズなスクロール動作
 
 ### 3.2 セキュリティ要件
-- OpenAI APIキーの安全な管理
-- APIリクエストの適切な認証
+- OpenAI APIキーの安全な管理（サーバー側のみで保持し、ブラウザへ埋め込まない）
+- APIリクエストの適切な認証（ブラウザは自前の `/api/chat` を呼び、サーバーが OpenAI へ認証する）
 
 ### 3.3 ユーザビリティ要件
 - Enter キーでのメッセージ送信
@@ -87,14 +87,17 @@
    - チャットボット本体
 
 ### 4.3 API仕様
-- エンドポイント: https://api.openai.com/v1/chat/completions
-- リクエストヘッダー:
+- ブラウザの呼び出し先: `/api/chat`
+- サーバーから OpenAI への中継先: https://api.openai.com/v1/chat/completions
+- ブラウザから送るリクエストヘッダー:
+  - Content-Type: application/json
+- サーバーが OpenAI へ付けるリクエストヘッダー:
   - Content-Type: application/json
   - Authorization: Bearer {API_KEY}
 - リクエストパラメータ:
   - model: 使用するモデル名
   - messages: プロンプト情報
-  - temperature: 応答の多様性（0.5固定）
+  - temperature: 応答の多様性（サーバー側の環境変数、既定 0.5）
 
 ## 5. エラーハンドリング
 
@@ -126,6 +129,8 @@
 │   │   └── models.ts   # モデル設定
 │   └── styles/       # コンポーネント固有のスタイル
 │       └── Chatbot.css  # チャットボットのスタイル
+├── scripts/
+│   └── dev.js       # 開発用起動スクリプト
 ├── .env.example      # 環境変数テンプレート
 ├── .env             # 環境変数（非公開）
 ├── .gitignore       # Git除外設定
@@ -133,6 +138,7 @@
 ├── package-lock.json # 依存関係のロックファイル
 ├── README.md        # プロジェクト説明
 ├── requirements.md  # 要件定義
+├── server.js        # OpenAI APIキーを保持するプロキシサーバー
 ├── tsconfig.json    # TypeScript設定
 └── webpack.config.js # Webpack設定
 ```
@@ -143,8 +149,9 @@
    - package.json: プロジェクトの依存関係と設定
    - tsconfig.json: TypeScriptコンパイラ設定
    - webpack.config.js: ビルド設定
-   - .env: 環境変数（APIキーなど）
+   - .env: 環境変数（APIキーなど。サーバープロセスのみが参照）
    - .env.example: 環境変数のテンプレート
+   - server.js: APIキーを使って OpenAI へ中継するサーバー
 
 2. **アプリケーションコード**
    - src/index.tsx: Reactアプリケーションの初期化

@@ -13,18 +13,11 @@ interface ChatEntry {
 }
 
 /**
- * Chatbotコンポーネントのプロパティ型定義
- */
-interface ChatbotProps {
-    apiKey: string;  // OpenAI APIキー
-}
-
-/**
  * Chatbotコンポーネント
- * OpenAI APIを使用してチャットボットの機能を提供する
+ * サーバー側プロキシ経由でチャットボットの機能を提供する
  * ユーザーとAIの対話を管理し、マークダウン形式の応答をサポート
  */
-const Chatbot: React.FC<ChatbotProps> = ({ apiKey }) => {
+const Chatbot: React.FC = () => {
     // チャットボットのUIサイズ状態
     const [chatbotZoomState, setChatbotZoomState] = useState<'large' | 'middle'>('middle');
     // 選択されているGPTモデル
@@ -50,10 +43,8 @@ const Chatbot: React.FC<ChatbotProps> = ({ apiKey }) => {
             // モデル名の変換（O1モデルの場合はgpt-4を使用）
             const actualModel = selectedModel.startsWith('o1') ? 'gpt-4' : selectedModel;
             
-            const apiEndpoint = process.env.API_ENDPOINT || 'https://api.openai.com/v1/chat/completions';
-
             try {
-                const response = await axios.post(apiEndpoint, {
+                const response = await axios.post('/api/chat', {
                     model: actualModel,
                     messages: [
                         { 
@@ -65,11 +56,9 @@ const Chatbot: React.FC<ChatbotProps> = ({ apiKey }) => {
                             content: prompt 
                         }
                     ],
-                    temperature: Number(process.env.TEMPERATURE) || 0.5,
                 }, {
                     headers: {
                         'Content-Type': 'application/json',
-                        'Authorization': `Bearer ${apiKey}`,
                     },
                     timeout: 30000, // 30秒でタイムアウト
                 });
